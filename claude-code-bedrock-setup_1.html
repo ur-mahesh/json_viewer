@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Claude Code + AWS Bedrock Setup Guide</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #1f2328;
+    --muted: #57606a;
+    --border: #d0d7de;
+    --code-bg: #f6f8fa;
+    --accent: #0969da;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    max-width: 780px;
+    margin: 40px auto;
+    padding: 0 20px;
+    color: var(--text);
+    line-height: 1.6;
+  }
+  h1 {
+    font-size: 1.8em;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.3em;
+  }
+  h2 {
+    font-size: 1.35em;
+    margin-top: 2em;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.3em;
+  }
+  p.intro {
+    color: var(--muted);
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    overflow-x: auto;
+    font-size: 0.9em;
+  }
+  code {
+    background: var(--code-bg);
+    border-radius: 4px;
+    padding: 0.15em 0.4em;
+    font-size: 0.9em;
+    font-family: "SF Mono", Consolas, Monaco, monospace;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 1em 0;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    text-align: left;
+  }
+  th {
+    background: var(--code-bg);
+  }
+  a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  .note {
+    background: #fff8c5;
+    border: 1px solid #d4a72c;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin: 1em 0;
+  }
+  ol, ul {
+    padding-left: 1.4em;
+  }
+  li {
+    margin-bottom: 0.4em;
+  }
+</style>
+</head>
+<body>
+
+<h1>Claude Code + AWS Bedrock Setup Guide</h1>
+<p class="intro">This guide walks through configuring AWS SSO, installing Claude Code, and wiring it up to Bedrock — both from the terminal and inside VS Code.</p>
+
+<h2>1. Verify AWS CLI Is Installed</h2>
+<p>Before configuring SSO, check whether the AWS CLI is already installed:</p>
+<pre><code>aws --version</code></pre>
+<p>If this prints a version (e.g. <code>aws-cli/2.x.x</code>), you're good — skip to step 2.</p>
+<p>If you get a "command not found" / "not recognized" error, install it:</p>
+<ul>
+  <li><strong>Windows:</strong> Download and run the <a href="https://awscli.amazonaws.com/AWSCLIV2.msi">AWS CLI MSI installer</a>, then follow the setup wizard.</li>
+</ul>
+<p>After installing, open a <strong>new</strong> terminal window (so the updated PATH is picked up) and re-run:</p>
+<pre><code>aws --version</code></pre>
+<p>Confirm it now shows a version before moving on to step 2.</p>
+
+<h2>2. Configure AWS SSO</h2>
+<p>Run:</p>
+<pre><code>aws configure sso</code></pre>
+<p>Enter the following values when prompted:</p>
+<table>
+  <tr><th>Prompt</th><th>Value</th></tr>
+  <tr><td>Profile name</td><td><code>ur</code></td></tr>
+  <tr><td>SSO session name</td><td><code>ur</code></td></tr>
+  <tr><td>SSO start URL</td><td><code>https://ursso.awsapps.com/start/#/</code></td></tr>
+  <tr><td>SSO region</td><td><code>us-east-2</code></td></tr>
+  <tr><td>SSO registration scopes</td><td><code>sso:account:access</code></td></tr>
+  <tr><td>CLI default region</td><td><code>us-east-2</code></td></tr>
+  <tr><td>CLI default output format</td><td><code>json</code></td></tr>
+</table>
+<p>After configuration completes, log in with the profile used for Claude Code:</p>
+<pre><code>aws sso login --profile claude-code</code></pre>
+
+<h2>3. Install Claude Code</h2>
+<pre><code>npm install -g @anthropic-ai/claude-code</code></pre>
+<p>Launch it with:</p>
+<pre><code>claude</code></pre>
+
+<h2>4. Claude Code Settings</h2>
+<p>Edit <code>C:\Users\&lt;your-username&gt;\.claude\settings.json</code> and add:</p>
+<pre><code>{
+  "awsAuthRefresh": "aws sso login --profile claude-code",
+  "env": {
+    "CLAUDE_CODE_USE_BEDROCK": "1",
+    "AWS_REGION": "us-east-2",
+    "AWS_PROFILE": "claude-code",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "&lt;inference profile ARN from sheet&gt;",
+    "ANTHROPIC_MODEL": "&lt;inference profile ARN from sheet&gt;",
+    "ANTHROPIC_SMALL_FAST_MODEL": "arn:aws:bedrock:us-east-2:642194771768:application-inference-profile/ru4zg58ohnzp"
+  },
+  "permissions": {},
+  "effortLevel": "low",
+  "theme": "auto",
+  "model": "opus",
+  "companyAnnouncements": [
+    "Welcome {name}!"
+  ]
+}</code></pre>
+<div class="note"><strong>Note:</strong> Replace <code>ANTHROPIC_DEFAULT_OPUS_MODEL</code> and <code>ANTHROPIC_MODEL</code> with the actual inference profile ARNs from the internal model reference sheet before saving.</div>
+
+<h2>5. VS Code Setup</h2>
+<p>Open the Command Palette (<code>Ctrl+Shift+P</code>), select <strong>Preferences: Open User Settings (JSON)</strong>, and add the <code>claudeCode.environmentVariables</code> key alongside whatever settings are already there:</p>
+<pre><code>{
+    // ... your existing settings above stay untouched ...
+
+    "claudeCode.environmentVariables": {
+        "CLAUDE_CODE_USE_BEDROCK": "1",
+        "AWS_REGION": "us-east-2",
+        "AWS_PROFILE": "claude-code",
+        "ANTHROPIC_DEFAULT_SONNET_MODEL": "us.anthropic.claude-sonnet-4-6",
+        "ANTHROPIC_DEFAULT_HAIKU_MODEL": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+        "ANTHROPIC_DEFAULT_OPUS_MODEL": "&lt;inference profile ARN from sheet&gt;",
+        "ANTHROPIC_MODEL": "&lt;inference profile ARN from sheet&gt;",
+        "ANTHROPIC_SMALL_FAST_MODEL": "arn:aws:bedrock:us-east-2:642194771768:application-inference-profile/ru4zg58ohnzp"
+        // "NODE_EXTRA_CA_CERTS": "C:\\path\\to\\corporate-ca-bundle.pem"
+    }
+
+    // ... any other existing settings below stay untouched ...
+}</code></pre>
+<p><strong>Notes:</strong></p>
+<ul>
+  <li>This should be a single JSON object, not an array — duplicate keys in an array of one object are invalid JSON and the second occurrence of each key would silently overwrite the first.</li>
+  <li>Add a comma after the previous key before pasting this in, and drop the trailing comma after the closing <code>}</code> if this ends up being the last key in the file.</li>
+  <li>If <code>claudeCode.environmentVariables</code> already exists in settings.json from an earlier setup, merge these key-value pairs into the existing object rather than adding a second copy of the key.</li>
+  <li>Uncomment and set <code>NODE_EXTRA_CA_CERTS</code> only if your network requires a corporate CA bundle for TLS interception.</li>
+  <li>As in step 4, replace the Opus model placeholders with the correct ARNs from the sheet.</li>
+</ul>
+
+<h2>6. Verify</h2>
+<ol>
+  <li>Confirm SSO session is active: <code>aws sso login --profile claude-code</code></li>
+  <li>Open a terminal or VS Code and run <code>claude</code></li>
+  <li>Check that the welcome banner shows the expected model and that a simple prompt returns a response — this confirms Bedrock routing is working end to end.</li>
+</ol>
+
+</body>
+</html>
