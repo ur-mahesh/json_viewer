@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Clock – IST &amp; EST</title>
+<style>
+  :root {
+    --text: #e8ecff;
+    --bg: radial-gradient(circle at 20% 10%, #2b1a63 0%, #0f1030 45%, #05060f 100%);
+    --card-bg: rgba(255,255,255,.06); --card-border: rgba(255,255,255,.14);
+    --card-shadow: 0 20px 60px rgba(0,0,0,.5), inset 0 0 40px rgba(120,100,255,.08);
+    --face: radial-gradient(circle, #1b1d4a 0%, #0b0c24 80%);
+    --face-shadow: inset 0 0 30px rgba(0,0,0,.7);
+    --tick: rgba(255,255,255,.4);
+    --hand-h: #fff; --hand-m: #cfd6ff; --link: #9fb0ff;
+  }
+  :root[data-theme="light"] {
+    --text: #1d2342;
+    --bg: radial-gradient(circle at 20% 10%, #ffffff 0%, #e6ebff 50%, #cfd8f5 100%);
+    --card-bg: rgba(255,255,255,.75); --card-border: rgba(80,90,160,.2);
+    --card-shadow: 0 20px 50px rgba(60,70,140,.2);
+    --face: radial-gradient(circle, #ffffff 0%, #eef1ff 80%);
+    --face-shadow: inset 0 0 20px rgba(60,70,140,.15);
+    --tick: rgba(29,35,66,.4);
+    --hand-h: #1d2342; --hand-m: #3d4780; --link: #3d4fd0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; padding: 24px;
+  }
+  h1 { font-weight: 300; letter-spacing: 4px; margin-bottom: 8px; text-transform: uppercase; }
+  .top { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .back { color: var(--link); text-decoration: none; }
+  .back:hover { opacity: .7; }
+  .theme { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+  .theme select {
+    background: var(--card-bg); color: var(--text); border: 1px solid var(--card-border);
+    border-radius: 10px; padding: 6px 10px; font: inherit; cursor: pointer;
+  }
+  .clocks { display: flex; gap: 48px; flex-wrap: wrap; justify-content: center; margin-top: 24px; width: 100%; }
+  .card {
+    width: 340px; padding: 28px 24px; border-radius: 28px; text-align: center;
+    background: var(--card-bg); backdrop-filter: blur(12px);
+    border: 1px solid var(--card-border);
+    box-shadow: var(--card-shadow);
+  }
+  .card.ist { --accent: #ff9f43; --glow: rgba(255,159,67,.55); }
+  .card.est { --accent: #4fd1ff; --glow: rgba(79,209,255,.55); }
+  .label { font-size: 1.3rem; font-weight: 600; color: var(--accent); letter-spacing: 2px; }
+  .zone { font-size: .8rem; opacity: .65; margin-bottom: 18px; }
+  .analog {
+    position: relative; width: 260px; height: 260px; margin: 0 auto 22px; border-radius: 50%;
+    background: var(--face);
+    border: 6px solid var(--accent);
+    box-shadow: 0 0 30px var(--glow), var(--face-shadow);
+  }
+  .tick { position: absolute; left: 50%; top: 0; width: 2px; height: 100%; transform: translateX(-50%); }
+  .tick::before { content: ''; position: absolute; top: 6px; left: 0; width: 2px; height: 8px; background: var(--tick); }
+  .tick.hr::before { height: 14px; width: 3px; left: -.5px; background: var(--accent); }
+  .num { position: absolute; width: 24px; height: 24px; line-height: 24px; text-align: center; font-size: .95rem; font-weight: 600; margin: -12px 0 0 -12px; }
+  .hand { position: absolute; left: 50%; bottom: 50%; transform-origin: 50% 100%; border-radius: 4px; }
+  .h { width: 6px; height: 62px; margin-left: -3px;   background: var(--hand-h); }
+    .m { width: 4px; height: 88px; margin-left: -2px; background: var(--hand-m); }
+  .s { width: 2px; height: 100px; margin-left: -1px; background: #ff4d6d; box-shadow: 0 0 8px #ff4d6d; }
+  .pivot { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--glow); }
+  .digital { font-family: 'Consolas', 'Courier New', monospace; font-size: 2.4rem; font-weight: 700; letter-spacing: 2px; text-shadow: 0 0 14px var(--glow); }
+  .digital small { font-size: 1rem; margin-left: 6px; color: var(--accent); }
+  .date { margin-top: 8px; font-size: 1rem; opacity: .85; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <a class="back" href="index.html">← Back</a>
+    <label class="theme">Theme
+      <select id="themeSelect">
+        <option value="system">💻 System</option>
+        <option value="light">☀️ Light</option>
+        <option value="dark">🌙 Dark</option>
+      </select>
+    </label>
+  </div>
+  <h1>World Clock</h1>
+  <div class="clocks">
+    <section class="card ist" data-tz="Asia/Kolkata">
+      <div class="label">🇮🇳 I.S.T</div><div class="zone">India Standard Time · UTC+5:30</div>
+      <div class="analog"></div>
+      <div class="digital"></div>
+      <div class="date"></div>
+    </section>
+    <section class="card est" data-tz="America/New_York">
+      <div class="label">🇺🇸 E.S.T</div><div class="zone">Eastern Time (New York)</div>
+      <div class="analog"></div>
+      <div class="digital"></div>
+      <div class="date"></div>
+    </section>
+  </div>
+
+<script>
+(() => {
+  const sel = document.getElementById('themeSelect');
+  const mq = window.matchMedia('(prefers-color-scheme: light)');
+  let pref = 'system';
+  try { pref = localStorage.getItem('clock-theme') || 'system'; } catch (e) {}
+  const apply = () => {
+    document.documentElement.dataset.theme = pref === 'system' ? (mq.matches ? 'light' : 'dark') : pref;
+  };
+  sel.value = pref; apply();
+  sel.addEventListener('change', () => {
+    pref = sel.value;
+    try { localStorage.setItem('clock-theme', pref); } catch (e) {}
+    apply();
+  });
+  mq.addEventListener('change', apply);
+})();
+document.querySelectorAll('.card').forEach(card => {
+  const tz = card.dataset.tz, face = card.querySelector('.analog');
+  for (let i = 0; i < 60; i++) {
+    const t = document.createElement('div');
+    t.className = 'tick' + (i % 5 === 0 ? ' hr' : '');
+    t.style.transform = `translateX(-50%) rotate(${i * 6}deg)`;
+    face.appendChild(t);
+  }
+  for (let n = 1; n <= 12; n++) {
+    const a = n * 30 * Math.PI / 180, el = document.createElement('div');
+    el.className = 'num'; el.textContent = n;
+    el.style.left = (50 + 36 * Math.sin(a)) + '%';
+    el.style.top = (50 - 36 * Math.cos(a)) + '%';
+    face.appendChild(el);
+  }
+  const mk = c => { const d = document.createElement('div'); d.className = 'hand ' + c; face.appendChild(d); return d; };
+  const hh = mk('h'), mh = mk('m'), sh = mk('s');
+  face.insertAdjacentHTML('beforeend', '<div class="pivot"></div>');
+
+  const fmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const dfmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  function tick() {
+    const now = new Date(), p = {};
+    fmt.formatToParts(now).forEach(x => p[x.type] = x.value);
+    const H = +p.hour % 24, M = +p.minute, S = +p.second;
+    sh.style.transform = `rotate(${S * 6}deg)`;
+    mh.style.transform = `rotate(${M * 6 + S * 0.1}deg)`;
+    hh.style.transform = `rotate(${(H % 12) * 30 + M * 0.5}deg)`;
+    const h12 = H % 12 || 12, pad = v => String(v).padStart(2, '0');
+    card.querySelector('.digital').innerHTML = `${pad(h12)}:${pad(M)}:${pad(S)}<small>${H >= 12 ? 'PM' : 'AM'}</small>`;
+    card.querySelector('.date').textContent = dfmt.format(now);
+  }
+  tick(); setInterval(tick, 1000);
+});
+</script>
+</body>
+</html>
