@@ -37,6 +37,12 @@
   .top { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .back { color: var(--link); text-decoration: none; }
   .back:hover { opacity: .7; }
+  .controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .awake {
+    background: var(--card-bg); color: var(--text); border: 1px solid var(--card-border);
+    border-radius: 10px; padding: 6px 12px; font: inherit; font-size: .9rem; cursor: pointer;
+  }
+  .awake.on { border-color: #3ddc97; box-shadow: 0 0 10px rgba(61,220,151,.5); }
   .theme { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
   .theme select {
     background: var(--card-bg); color: var(--text); border: 1px solid var(--card-border);
@@ -76,13 +82,16 @@
 <body>
   <div class="top">
     <a class="back" href="index.html">← Back</a>
-    <label class="theme">Theme
-      <select id="themeSelect">
-        <option value="system">💻 System</option>
-        <option value="light">☀️ Light</option>
-        <option value="dark">🌙 Dark</option>
-      </select>
-    </label>
+    <div class="controls">
+      <button id="awakeBtn" class="awake" type="button" title="Keep screen awake">☕ Stay awake: …</button>
+      <label class="theme">Theme
+        <select id="themeSelect">
+          <option value="system">💻 System</option>
+          <option value="light">☀️ Light</option>
+          <option value="dark">🌙 Dark</option>
+        </select>
+      </label>
+    </div>
   </div>
   <h1>World Clock</h1>
   <div class="clocks">
@@ -100,6 +109,38 @@
     </section>
   </div>
 
+<script>
+// Keep the screen awake (on by default) using the Screen Wake Lock API
+(() => {
+  const btn = document.getElementById('awakeBtn');
+  let want = true, lock = null;
+  const supported = 'wakeLock' in navigator;
+  const render = () => {
+    const on = !!lock;
+    btn.classList.toggle('on', on);
+    btn.textContent = !supported ? '☕ Stay awake: unsupported'
+      : '☕ Stay awake: ' + (on ? 'ON' : want ? 'waiting…' : 'OFF');
+  };
+  async function acquire() {
+    if (!supported || !want || lock || document.visibilityState !== 'visible') return render();
+    try {
+      lock = await navigator.wakeLock.request('screen');
+      lock.addEventListener('release', () => { lock = null; render(); });
+    } catch (e) { lock = null; }
+    render();
+  }
+  btn.addEventListener('click', async () => {
+    want = !want;
+    if (want) await acquire();
+    else if (lock) await lock.release();
+    render();
+  });
+  document.addEventListener('visibilitychange', acquire);
+  // Some browsers require a user gesture; retry on first interaction
+  ['click', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, acquire, { once: true }));
+  render(); acquire();
+})();
+</script>
 <script>
 (() => {
   const sel = document.getElementById('themeSelect');
