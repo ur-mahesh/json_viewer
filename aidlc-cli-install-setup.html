@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Installation and setup guide for the AIDLC CLI on WSL.">
+<title>AIDLC CLI Install &amp; Setup Guide</title>
+<link rel="icon" type="image/png" href="fav.png">
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#faf6f0;--surface:#fff;--surface-soft:#fef8ee;--border:#e8dcc8;
+    --text:#3d2e1c;--muted:#806d58;--accent:#a86109;--accent-light:#fdf0db;
+    --green:#356b3e;--warning:#fff6d8;--warning-border:#d7ad45;
+    --shadow:0 8px 26px rgba(120,80,20,.08);--radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Segoe UI",system-ui,sans-serif}
+  a{color:var(--accent)}
+  .page{width:min(100% - 32px,920px);margin:32px auto 56px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}
+  .back-link{font-weight:650;text-decoration:none}
+  .back-link:hover{text-decoration:underline}
+  .eyebrow{color:var(--accent);font-size:.77rem;font-weight:750;letter-spacing:.11em;text-transform:uppercase}
+  h1{font-size:clamp(2rem,5vw,3rem);line-height:1.15;margin:8px 0 12px;color:#754507}
+  .intro{max-width:680px;color:var(--muted);font-size:1.08rem;margin:0}
+  .hero{padding:30px;background:linear-gradient(135deg,#fff 15%,#fdf0db 100%);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow)}
+  .badge{display:inline-flex;align-items:center;gap:7px;margin-top:20px;padding:6px 11px;background:#fff;border:1px solid var(--border);border-radius:999px;color:var(--green);font-size:.83rem;font-weight:650}
+  .section{margin-top:22px;padding:24px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+  h2{margin:0 0 14px;font-size:1.25rem;color:#754507}
+  h3{margin:18px 0 8px;font-size:1rem}
+  p{margin:8px 0}
+  ul,ol{padding-left:1.35rem}
+  li{padding-left:3px;margin:6px 0}
+  .steps{list-style:none;padding:0;counter-reset:step}
+  .steps>li{position:relative;margin:0;padding:20px 20px 20px 68px;border-bottom:1px solid var(--border);counter-increment:step}
+  .steps>li:last-child{border-bottom:0}
+  .steps>li:before{content:counter(step);position:absolute;left:12px;top:18px;width:38px;height:38px;display:grid;place-items:center;background:var(--accent-light);border:1px solid var(--border);border-radius:50%;color:var(--accent);font-weight:750}
+  .step-title{display:block;margin-bottom:5px;font-size:1.05rem;font-weight:700}
+  .code-wrap{position:relative;margin:10px 0 14px}
+  pre{margin:0;padding:14px 98px 14px 16px;overflow-x:auto;background:#29251f;color:#fff8ee;border-radius:9px;font: .9rem/1.6 "Cascadia Code",Consolas,monospace}
+  code{font-family:"Cascadia Code",Consolas,monospace}
+  .copy{position:absolute;right:8px;top:8px;padding:6px 9px;border:1px solid #736557;border-radius:6px;background:#403a32;color:#fff8ee;font:inherit;font-size:.76rem;cursor:pointer}
+  .copy:hover{background:#554b40}
+  .note{margin:12px 0;padding:12px 14px;background:var(--warning);border-left:4px solid var(--warning-border);border-radius:6px}
+  .links{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .button-link{display:inline-block;padding:8px 13px;background:var(--accent-light);border:1px solid var(--border);border-radius:8px;text-decoration:none;font-weight:650}
+  .button-link:hover{border-color:var(--accent)}
+  .command-list{display:grid;gap:10px}
+  .command{display:grid;grid-template-columns:minmax(145px,220px) 1fr;gap:12px;padding:10px 12px;background:var(--surface-soft);border:1px solid var(--border);border-radius:8px}
+  .command code{overflow-wrap:anywhere}
+  .command span{color:var(--muted)}
+  .footer{margin-top:22px;text-align:center;color:var(--muted);font-size:.86rem}
+  @media(max-width:600px){
+    .page{width:min(100% - 22px,920px);margin-top:16px}
+    .hero,.section{padding:20px}
+    .steps>li{padding:18px 4px 18px 52px}
+    .steps>li:before{left:0}
+    .command{grid-template-columns:1fr;gap:2px}
+    pre{padding-right:16px;padding-top:46px}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <nav class="topbar" aria-label="Breadcrumb">
+    <a class="back-link" href="index.html">← Back to JSON Viewer</a>
+    <a href="https://aidlc.aws.ur.com" target="_blank" rel="noopener noreferrer">AIDLC Control Panel ↗</a>
+  </nav>
+
+  <header class="hero">
+    <div class="eyebrow">Installation guide</div>
+    <h1>AIDLC CLI setup</h1>
+    <p class="intro">Install and sign in to the AIDLC CLI from WSL, then start a local runner when you need one.</p>
+    <span class="badge">● For WSL on Windows</span>
+  </header>
+
+  <section class="section" aria-labelledby="prerequisites-title">
+    <h2 id="prerequisites-title">Before you begin</h2>
+    <ul>
+      <li>WSL (Windows Subsystem for Linux) installed and working.</li>
+      <li>A United Rentals account on an allowlisted email domain for SSO sign-in.</li>
+      <li>Access to GitHub or Bitbucket to connect your repositories.</li>
+    </ul>
+    <p>If WSL is not installed yet, install Ubuntu from PowerShell:</p>
+    <div class="code-wrap">
+      <pre><code>wsl --install -d Ubuntu</code></pre>
+      <button class="copy" type="button" aria-label="Copy WSL install command">Copy</button>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="steps-title">
+    <h2 id="steps-title">Install and sign in</h2>
+    <ol class="steps">
+      <li>
+        <span class="step-title">Open WSL and check its status</span>
+        <p>Open a terminal and start WSL, then confirm it is working:</p>
+        <div class="code-wrap"><pre><code>wsl
+wsl --status</code></pre><button class="copy" type="button" aria-label="Copy WSL commands">Copy</button></div>
+      </li>
+      <li>
+        <span class="step-title">Install the AIDLC CLI</span>
+        <p>Run the installer from your WSL terminal:</p>
+        <div class="code-wrap"><pre><code>curl -fsSL https://aidlc.aws.ur.com/releases/cli/install-cli.sh | sh</code></pre><button class="copy" type="button" aria-label="Copy install command">Copy</button></div>
+        <div class="note"><strong>PATH update:</strong> The installer adds <code>~/.local/bin</code> to your PATH if needed. If it says “Added … to PATH,” open a new terminal or run the suggested <code>source</code> command before continuing.</div>
+      </li>
+      <li>
+        <span class="step-title">Verify the installation</span>
+        <div class="code-wrap"><pre><code>aidlc --version
+aidlc status</code></pre><button class="copy" type="button" aria-label="Copy verification commands">Copy</button></div>
+      </li>
+      <li>
+        <span class="step-title">Log in to AIDLC</span>
+        <p>Start the onboarding flow in your browser:</p>
+        <div class="code-wrap"><pre><code>aidlc login</code></pre><button class="copy" type="button" aria-label="Copy login command">Copy</button></div>
+        <p>The onboarding flow has three parts:</p>
+        <ol>
+          <li>Sign in with United Rentals SSO (allowlisted email domains only).</li>
+          <li>Connect GitHub or Bitbucket.</li>
+          <li>Choose a development environment: Cloud or Your machine.</li>
+        </ol>
+        <div class="links"><a class="button-link" href="https://aidlc.aws.ur.com" target="_blank" rel="noopener noreferrer">Open AIDLC Control Panel ↗</a></div>
+      </li>
+      <li>
+        <span class="step-title">Create a local environment (if needed)</span>
+        <p>Only do this if you selected <strong>Your machine</strong> as the development environment:</p>
+        <p><strong>Workflow → Environment → New Local Environment</strong></p>
+        <p>Enter the enrollment code when prompted.</p>
+      </li>
+      <li>
+        <span class="step-title">Start or stop the runner</span>
+        <p>Run the commands in WSL. Replace <code>&lt;path&gt;</code> with the project or repository path:</p>
+        <div class="code-wrap"><pre><code>aidlc up &lt;path&gt;  # Start the runner for a project
+aidlc down       # Stop the runner</code></pre><button class="copy" type="button" aria-label="Copy runner commands">Copy</button></div>
+        <p>The runner starts agent sessions on this machine and scopes them to the project path.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="section" aria-labelledby="commands-title">
+    <h2 id="commands-title">Useful commands</h2>
+    <div class="command-list">
+      <div class="command"><code>aidlc status</code><span>Check current status</span></div>
+      <div class="command"><code>aidlc doctor</code><span>Run a health check</span></div>
+      <div class="command"><code>aidlc --help</code><span>Show available CLI commands</span></div>
+      <div class="command"><code>aidlc up &lt;path&gt;</code><span>Start the runner for a project path</span></div>
+      <div class="command"><code>aidlc down</code><span>Stop the runner</span></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="troubleshooting-title">
+    <h2 id="troubleshooting-title">Troubleshooting</h2>
+    <ul>
+      <li><strong>No build published for this platform on stable:</strong> Usually temporary; retry shortly or contact the team.</li>
+      <li><strong>Could not resolve or reach host:</strong> Check your VPN connection, then retry.</li>
+      <li><strong>TLS certificate not trusted:</strong> A corporate proxy or private CA may be involved. Ask IT for the root certificate or to allowlist <code>aidlc.aws.ur.com</code>.</li>
+      <li><strong>Checksum mismatch or extraction failure:</strong> The installer leaves your previous installation untouched; run the installation command again.</li>
+    </ul>
+  </section>
+  <p class="footer">AIDLC CLI Install &amp; Setup Guide</p>
+</main>
+<script>
+  document.querySelectorAll(".copy").forEach(button => {
+    button.addEventListener("click", async () => {
+      const code = button.parentElement.querySelector("code").textContent;
+      try {
+        await navigator.clipboard.writeText(code);
+        button.textContent = "Copied";
+        window.setTimeout(() => { button.textContent = "Copy"; }, 1400);
+      } catch {
+        button.textContent = "Copy unavailable";
+        window.setTimeout(() => { button.textContent = "Copy"; }, 1800);
+      }
+    });
+  });
+</script>
+</body>
+</html>
