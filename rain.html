@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rain Screensaver</title>
+<link rel="icon" type="image/png" href="fav.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; min-height: 100svh; padding: 110px 24px;
+    display: grid; place-items: center;
+    font-family: 'Segoe UI', system-ui, sans-serif; color: #e8ecff;
+    background: radial-gradient(ellipse at top, #172b43, #060c16 75%);
+  }
+  .top {
+    position: absolute; top: 24px; left: 24px; right: 24px;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    flex-wrap: wrap;
+  }
+  a { color: #a9cced; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .controls { display: flex; gap: 12px; flex-wrap: wrap; }
+  button {
+    padding: 8px 14px; border: 1px solid #425974; border-radius: 10px;
+    background: #142337; color: inherit; font: inherit; font-size: .9rem; cursor: pointer;
+  }
+  button:hover { background: #203650; }
+  button:focus-visible, a:focus-visible { outline: 2px solid #a9cced; outline-offset: 4px; }
+  button:disabled { cursor: default; opacity: .65; }
+  .awake.on { border-color: #3ddc97; box-shadow: 0 0 12px #3ddc9726; }
+  .rain {
+    position: relative; width: 750px; max-width: 100%; height: 400px;
+    overflow: hidden; border: 1px solid #45617b; border-radius: 18px;
+    background: radial-gradient(ellipse at 50% 0, #23435e, #0b1a2a 65%, #07101c);
+    box-shadow: 0 24px 80px #0008, inset 0 0 60px #7bb9e510;
+  }
+  .drop {
+    position: absolute; top: -40px; width: 2px; border-radius: 50%;
+    background: linear-gradient(transparent, #a4d9fc);
+    animation: fall linear infinite;
+  }
+  @keyframes fall { to { transform: translateY(450px); } }
+  .rain.paused .drop { animation-play-state: paused; }
+  .status {
+    position: absolute; top: calc(100% + 16px); left: 0; width: 100%;
+    color: #a9bed3; text-align: center; font-size: .85rem;
+  }
+  main { position: relative; width: 750px; max-width: 100%; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a href="index.html">Back to JSON Viewer</a>
+    <div class="controls">
+      <button id="pauseBtn" type="button" aria-pressed="false">Pause rain</button>
+      <button id="awakeBtn" class="awake" type="button" aria-pressed="false" aria-describedby="awakeStatus">Stay awake: waiting...</button>
+    </div>
+  </header>
+  <main aria-label="Rain screensaver">
+    <div id="rain" class="rain" role="img" aria-label="Multiple raindrops falling continuously in a dark blue sky"></div>
+    <p id="awakeStatus" class="status" role="status"></p>
+  </main>
+<script>
+(() => {
+  const rain = document.getElementById('rain');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const drops = document.createDocumentFragment();
+  for (let i = 0; i < 100; i++) {
+    const drop = document.createElement('span');
+    drop.className = 'drop';
+    drop.style.left = Math.random() * 100 + '%';
+    drop.style.height = 12 + Math.random() * 22 + 'px';
+    drop.style.opacity = .2 + Math.random() * .65;
+    drop.style.animationDuration = .65 + Math.random() * .95 + 's';
+    drop.style.animationDelay = -Math.random() * 3 + 's';
+    drops.appendChild(drop);
+  }
+  rain.appendChild(drops);
+  function setPaused(paused) {
+    rain.classList.toggle('paused', paused);
+    pauseBtn.setAttribute('aria-pressed', String(paused));
+    pauseBtn.textContent = paused ? 'Resume rain' : 'Pause rain';
+  }
+  setPaused(motion.matches);
+  motion.addEventListener('change', () => setPaused(motion.matches));
+  pauseBtn.addEventListener('click', () => setPaused(!rain.classList.contains('paused')));
+})();
+
+(() => {
+  const btn = document.getElementById('awakeBtn');
+  const status = document.getElementById('awakeStatus');
+  const supported = 'wakeLock' in navigator;
+  let want = true, lock = null, pending = false, error = '';
+  function render() {
+    const on = !!lock && !lock.released;
+    btn.classList.toggle('on', on);
+    btn.disabled = !supported || pending;
+    btn.setAttribute('aria-pressed', String(on));
+    btn.textContent = 'Stay awake: ' + (!supported ? 'unsupported' : on ? 'ON' : error ? 'retry' : want ? 'waiting...' : 'OFF');
+    status.textContent = !supported
+      ? 'Screen wake lock is unavailable. Try a supported browser over HTTPS or localhost.'
+      : error || (on ? 'Your screen stays awake while this page is visible.' : want
+        ? 'Waiting to keep this screen awake. Keep this tab visible.'
+        : 'Stay awake is off. Your normal screen timeout applies.');
+  }
+  async function acquire() {
+    if (!supported || !want || lock || pending || document.visibilityState !== 'visible') return;
+    pending = true;
+    error = '';
+    render();
+    try {
+      const acquired = await navigator.wakeLock.request('screen');
+      lock = acquired;
+      acquired.addEventListener('release', () => {
+        if (lock === acquired) lock = null;
+        render();
+      });
+      if (document.visibilityState !== 'visible') await acquired.release();
+    } catch (e) {
+      error = 'Unable to keep the screen awake: ' + e.message + ' Click Stay awake to retry.';
+    } finally {
+      pending = false;
+      render();
+    }
+  }
+  btn.addEventListener('click', async () => {
+    if (pending) return;
+    error = '';
+    if (!lock) {
+      want = true;
+      await acquire();
+    } else {
+      want = false;
+      pending = true;
+      render();
+      try {
+        await lock.release();
+      } catch (e) {
+        want = true;
+        error = 'Unable to release the screen wake lock: ' + e.message;
+      } finally {
+        pending = false;
+        render();
+      }
+    }
+  });
+  document.addEventListener('visibilitychange', acquire);
+  document.addEventListener('pointerdown', event => {
+    if (!btn.contains(event.target)) acquire();
+  }, { once: true });
+  document.addEventListener('keydown', event => {
+    if (!btn.contains(event.target)) acquire();
+  }, { once: true });
+  render();
+  acquire();
+})();
+</script>
+</body>
+</html>
